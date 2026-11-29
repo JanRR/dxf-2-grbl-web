@@ -2,7 +2,7 @@
 
 **From DXF drawing to milled part – entirely in your browser.**
 
-dxf-2-grbl-web is a single-file web app (`dxf-2-grbl-web.html`) that turns 2D DXF drawings into G-code for [GRBL](https://github.com/grbl/grbl) CNC mills, lets you preview and simulate the result in 3D, and can send the job straight to your machine over USB. No installation, no build step, no server.
+dxf-2-grbl-web is a single-file web app (`dxf-2-grbl-web.html`) that turns 2D DXF drawings into G-code for [GRBL](https://github.com/grbl/grbl) CNC mills, lets you preview and simulate the result in 3D, and can send the job straight to your machine over USB. Ready-made G-code can be loaded, viewed, edited live and simulated without any DXF. No installation, no build step, no server.
 
 *[Deutsche Version → README.de.md](README.de.md)*
 
@@ -40,6 +40,8 @@ What this means for you:
 4. **Toolpaths are recalculated on every change** and shown in the 3D view.
 5. **Simulate** the job in real time, including material removal.
 6. **Export G-code** or **connect to a GRBL machine**, jog, set zero, and mill – with the tool shown live in the 3D view.
+
+**Alternatively, skip the DXF:** open an existing G-code file (`.nc`, `.gcode`, …), see its path in 3D, edit it in a built-in editor with live preview, simulate it and send it to the machine. In both modes a **G-code window** highlights the line that is currently being executed.
 
 ---
 
@@ -110,7 +112,19 @@ What this means for you:
 - 3D model of the cutter with the correct diameter
 - **Material removal** is painted onto the stock, shaded by depth
 - Already-travelled cutting paths turn grey
+- The current G-code line is highlighted in the G-code window
 - Simulation pauses at tool changes
+
+### Loading and editing G-code (no DXF needed)
+- **Open G-code** (toolbar button next to *Open DXF*; `.nc`, `.gcode`, `.ngc`, `.tap`, `.txt`): the path is shown in 3D – cutting moves in blue, rapid moves dashed grey. The DXF workflow stays as it is; opening a DXF switches back to it
+- **G-code window** (toolbar button, floating on the left of the 3D view, resizable) with line numbers
+  - With loaded G-code it is **editable and the toolpath updates live** while you type
+  - With DXF-generated G-code it is read-only; *Edit as own G-code* copies it into the editor so you can tweak it by hand
+  - It is locked while a job is running on the machine
+- **Current line is highlighted** (orange) and the window scrolls along – during simulation, when scrubbing the progress bar, and while milling on the machine. The highlighted line always matches the paths that have turned grey. This works for DXF-generated G-code too
+- Simulator, material-removal preview, machine streaming and *Export G-code* all work on the editor content. Export saves exactly what is in the editor
+- Recognised: `G0`/`G1`, `G2`/`G3` (with `I`/`J`/`K` or `R`, planes `G17`/`G18`/`G19`, `G90.1`/`G91.1`), `G90`/`G91`, `G20`/`G21`, `F`, comments in `( )` and after `;`. Arcs are split into short line segments for display. Everything else is passed through unchanged
+- The cutter diameter (default 3 mm) is entered in the G-code window because G-code does not contain it. Z0 is assumed to be the stock top: material removal is only painted below Z0
 
 ### G-code export
 - GRBL-compatible G-code (`G0`/`G1`, `G21`, `G90`, `G17`, `G94`, `G54`, `M3`/`M5`, `G4`, `M0`, `M30`)
@@ -126,8 +140,9 @@ What this means for you:
 - **Run the job**: buffered streaming with GRBL character counting, pause / resume / abort (hold, then reset)
 - **Tool change dialog**: the machine stops, you can jog and re-zero Z, then continue
 - Error and alarm codes are decoded in plain language; a console for manual commands
-- Safety confirmation before every job
+- Safety confirmation before every job (for loaded or edited G-code the file is sent unchanged, without an automatic safe-height move)
 - **The tool is shown live in the 3D view** during jogging and milling, including material removal and grey travelled paths – just like in the simulator
+- **The line being executed is highlighted live** in the G-code window
 
 ### Projects
 - Save/open the whole project as a JSON file (`*.dxfcam.json`): DXF source, all parameters, names, order, tab positions, language
@@ -151,9 +166,9 @@ What this means for you:
 - **Locally:** open `dxf-2-grbl-web.html` in Chrome or Edge
 
 ### Typical workflow
-1. Open a DXF file (toolbar → *Open DXF*).
+1. Open a DXF file (toolbar → *Open DXF*). *Or* open ready-made G-code (toolbar → *Open G-code*) and continue at step 3.
 2. Enable the selection mode, select a contour (or pick it in the element list), click **Assign defaults** and adjust its parameters.
-3. Check the toolpaths in the 3D view and run the **simulator**.
+3. Check the toolpaths in the 3D view and run the **simulator**. Open the **G-code window** to read (or, for loaded G-code, edit) the code and to follow the current line.
 4. Either export the G-code, or open the **machine panel**, connect, jog to the workpiece, set the zero point (and make sure Z = 0 matches your program), and start milling.
 
 ### Mouse & keys
@@ -170,11 +185,13 @@ What this means for you:
 ## Limitations
 
 - 2.5D milling only (no 3D surfaces); GRBL only; assumes millimetres and the G54 work offset
-- Paths are output as many short `G1` moves (no `G2`/`G3` arcs), so files can be large
+- Generated paths are output as many short `G1` moves (no `G2`/`G3` arcs), so files can be large. (Loaded G-code may contain arcs.)
 - No cutter-radius compensation in the controller (`G41`/`G42`) – compensation is calculated in the app
 - Elements that have different parameters are never merged into one contour
 - The new pocket strategies (spiral, trochoidal, hybrid, entry methods, rest machining) have so far only been syntax-checked, not run on a real machine: always verify them in the simulator. Side entry only works with open contours; climb/conventional assume spindle direction M3
 - Not every DXF entity type is supported (see above)
+- Loaded G-code is only interpreted for display and simulation (see list above). Work offsets (`G54`…, `G92`), tool length compensation, canned cycles, subprograms and variables are ignored, so the preview may differ from what the machine does with such programs. The start position is assumed to be X0 Y0 Z0
+- Loading, editing and live highlighting of G-code have so far only been checked with syntax and parser tests, not on a real machine: verify in the simulator and do a dry run
 
 ---
 

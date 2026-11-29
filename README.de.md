@@ -2,7 +2,7 @@
 
 **Von der DXF-Zeichnung zum gefrästen Teil – komplett im Browser.**
 
-dxf-2-grbl-web ist eine Web-App in einer einzigen Datei (`dxf-2-grbl-web.html`). Sie wandelt 2D-DXF-Zeichnungen in G-Code für [GRBL](https://github.com/grbl/grbl)-Fräsen um, zeigt und simuliert das Ergebnis in 3D und kann den Job direkt per USB an die Maschine senden. Keine Installation, kein Build, kein Server.
+dxf-2-grbl-web ist eine Web-App in einer einzigen Datei (`dxf-2-grbl-web.html`). Sie wandelt 2D-DXF-Zeichnungen in G-Code für [GRBL](https://github.com/grbl/grbl)-Fräsen um, zeigt und simuliert das Ergebnis in 3D und kann den Job direkt per USB an die Maschine senden. Fertiger G-Code lässt sich auch ohne DXF laden, anzeigen, live bearbeiten und simulieren. Keine Installation, kein Build, kein Server.
 
 *[English version → README.md](README.md)*
 
@@ -41,6 +41,8 @@ Was das für dich heißt:
 4. **Fräsbahnen werden bei jeder Änderung neu berechnet** und in der 3D-Ansicht angezeigt.
 5. Den Job in Echtzeit **simulieren**, inklusive Materialabtrag.
 6. **G-Code exportieren** oder **mit einer GRBL-Maschine verbinden**, verfahren, Nullpunkt setzen und fräsen – mit dem Fräser live in der 3D-Ansicht.
+
+**Alternativ ohne DXF:** Eine vorhandene G-Code-Datei (`.nc`, `.gcode`, …) öffnen, ihren Weg in 3D ansehen, in einem eingebauten Editor mit Live-Vorschau bearbeiten, simulieren und an die Maschine senden. In beiden Modi markiert ein **G-Code-Fenster** die Zeile, die gerade abgefahren wird.
 
 ---
 
@@ -111,7 +113,19 @@ Was das für dich heißt:
 - 3D-Modell des Fräsers mit dem richtigen Durchmesser
 - **Materialabtrag** wird auf das Rohteil gemalt, nach Tiefe schattiert
 - Bereits abgefahrene Schnittwege werden grau
+- Die aktuelle G-Code-Zeile wird im G-Code-Fenster markiert
 - Die Simulation hält bei Werkzeugwechseln an
+
+### G-Code laden und bearbeiten (ohne DXF)
+- **G-Code öffnen** (Toolbar-Knopf neben *DXF öffnen*; `.nc`, `.gcode`, `.ngc`, `.tap`, `.txt`): Der Weg wird in 3D angezeigt – Fräsbewegungen blau, Eilgang gestrichelt grau. Der DXF-Ablauf bleibt unverändert; beim Öffnen einer DXF-Datei wird wieder dorthin zurückgeschaltet
+- **G-Code-Fenster** (Toolbar-Knopf, schwebt links über der 3D-Ansicht, in der Breite veränderbar) mit Zeilennummern
+  - Bei geladenem G-Code ist es **editierbar, die Fräsbahn aktualisiert sich live** beim Tippen
+  - Bei aus DXF erzeugtem G-Code ist es schreibgeschützt; *Als eigenen G-Code bearbeiten* kopiert ihn in den Editor, um ihn von Hand anzupassen
+  - Während auf der Maschine ein Job läuft, ist es gesperrt
+- **Die aktuelle Zeile wird orange markiert** und das Fenster scrollt mit – in der Simulation, beim Verschieben des Fortschrittsbalkens und beim Fräsen an der Maschine. Die markierte Zeile passt immer zu den ausgegrauten Bahnen. Das funktioniert auch bei aus DXF erzeugtem G-Code
+- Simulator, Materialabtrag-Vorschau, Maschinenübertragung und *G-Code exportieren* arbeiten mit dem Inhalt des Editors. Der Export speichert genau das, was im Editor steht
+- Erkannt werden: `G0`/`G1`, `G2`/`G3` (mit `I`/`J`/`K` oder `R`, Ebenen `G17`/`G18`/`G19`, `G90.1`/`G91.1`), `G90`/`G91`, `G20`/`G21`, `F` sowie Kommentare in `( )` und nach `;`. Bögen werden zur Anzeige in kurze Linienstücke zerlegt. Alles andere wird unverändert durchgereicht
+- Der Fräserdurchmesser (Standard 3 mm) wird im G-Code-Fenster eingegeben, da er nicht im G-Code steht. Z0 gilt als Rohteil-Oberfläche: Materialabtrag wird nur unterhalb von Z0 gemalt
 
 ### G-Code-Export
 - GRBL-kompatibler G-Code (`G0`/`G1`, `G21`, `G90`, `G17`, `G94`, `G54`, `M3`/`M5`, `G4`, `M0`, `M30`)
@@ -127,8 +141,9 @@ Was das für dich heißt:
 - **Job fräsen:** gepufferte Übertragung mit GRBL-Zeichenzählung, Pause / Fortsetzen / Abbrechen (erst anhalten, dann Reset)
 - **Werkzeugwechsel-Dialog:** Die Maschine hält an, du kannst verfahren und Z neu nullen und dann fortfahren
 - Fehler- und Alarmcodes im Klartext, Konsole für manuelle Befehle
-- Sicherheitsabfrage vor jedem Job
+- Sicherheitsabfrage vor jedem Job (geladener oder bearbeiteter G-Code wird unverändert gesendet, ohne automatische Fahrt auf Sicherheitshöhe)
 - **Der Fräser wird live in der 3D-Ansicht gezeigt**, beim Verfahren und beim Fräsen, mit Materialabtrag und grauen abgefahrenen Wegen – wie im Simulator
+- **Die gerade ausgeführte Zeile wird live markiert** im G-Code-Fenster
 
 ### Projekte
 - Das gesamte Projekt als JSON-Datei speichern/öffnen (`*.dxfcam.json`): DXF-Quelle, alle Parameter, Namen, Reihenfolge, Tab-Positionen, Sprache
@@ -152,9 +167,9 @@ Was das für dich heißt:
 - **Lokal:** `dxf-2-grbl-web.html` in Chrome oder Edge öffnen
 
 ### Typischer Ablauf
-1. DXF-Datei öffnen (Toolbar → *DXF öffnen*).
+1. DXF-Datei öffnen (Toolbar → *DXF öffnen*). *Oder* fertigen G-Code öffnen (Toolbar → *G-Code öffnen*) und bei Schritt 3 weitermachen.
 2. Auswahlmodus aktivieren, eine Kontur auswählen (oder in der Elementliste anklicken), **Defaults zuweisen** klicken und die Parameter anpassen.
-3. Fräsbahnen in der 3D-Ansicht prüfen und den **Simulator** laufen lassen.
+3. Fräsbahnen in der 3D-Ansicht prüfen und den **Simulator** laufen lassen. Mit dem **G-Code-Fenster** lässt sich der Code lesen (bei geladenem G-Code auch bearbeiten) und die aktuelle Zeile verfolgen.
 4. Entweder den G-Code exportieren oder das **Maschinen-Panel** öffnen, verbinden, ans Werkstück fahren, den Nullpunkt setzen (Z = 0 muss zum Programm passen) und fräsen.
 
 ### Maus und Tasten
@@ -171,11 +186,13 @@ Was das für dich heißt:
 ## Einschränkungen
 
 - Nur 2,5D-Fräsen (keine 3D-Flächen); nur GRBL; geht von Millimetern und dem Nullpunktversatz G54 aus
-- Bahnen werden als viele kurze `G1`-Bewegungen ausgegeben (keine `G2`/`G3`-Bögen), die Dateien können daher groß werden
+- Erzeugte Bahnen werden als viele kurze `G1`-Bewegungen ausgegeben (keine `G2`/`G3`-Bögen), die Dateien können daher groß werden. (Geladener G-Code darf Bögen enthalten.)
 - Keine Fräserradiuskorrektur in der Steuerung (`G41`/`G42`) – die Korrektur wird in der App berechnet
 - Elemente mit unterschiedlichen Parametern werden nie zu einer Kontur zusammengefasst
 - Die Taschen-Strategien (Spirale, Trochoidal, Hybrid, Eintauchmethoden, Restmaterial) wurden bisher nur durch Syntaxprüfung abgesichert, nicht an einer echten Maschine: unbedingt im Simulator prüfen. Das seitliche Einfahren funktioniert nur bei offenen Konturen; Gleich-/Gegenlauf gelten für Spindeldrehrichtung M3
 - Nicht jeder DXF-Elementtyp wird unterstützt (siehe oben)
+- Geladener G-Code wird nur für Anzeige und Simulation interpretiert (siehe Liste oben). Nullpunktversätze (`G54`…, `G92`), Werkzeuglängenkorrektur, Bohrzyklen, Unterprogramme und Variablen werden ignoriert; die Vorschau kann bei solchen Programmen von dem abweichen, was die Maschine tut. Als Startposition wird X0 Y0 Z0 angenommen
+- Laden, Bearbeiten und die Live-Markierung von G-Code wurden bisher nur durch Syntax- und Parser-Tests geprüft, nicht an einer echten Maschine: im Simulator prüfen und einen Trockenlauf machen
 
 ---
 

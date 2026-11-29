@@ -85,6 +85,15 @@ input[type=file]{display:none}.hint{color:var(--muted);font-size:12px;margin-top
 .toast.ok{background:#2e7d32;border-color:#a5d6a7}
 footer{color:var(--muted);font-size:11px;line-height:1.5}
 @media(max-width:760px){body{display:block;height:auto}main{grid-template-columns:1fr;min-height:calc(100vh - 120px)}aside{order:2;border-right:0;border-top:1px solid var(--line)}#rightPanel{border-left:0}#view{height:58vh;min-height:340px;order:1}}
+.gcpanel{position:absolute;top:10px;bottom:var(--gbot,10px);left:10px;width:400px;min-width:260px;max-width:75%;resize:horizontal;overflow:hidden;display:flex;flex-direction:column;background:#111923f5;border:1px solid #344151;border-radius:10px;padding:10px 12px 12px;z-index:6;box-shadow:0 8px 24px #000a;font-size:13px}
+.gcpanel[hidden],.gcpanel [hidden]{display:none!important}
+.gcbar{display:flex;align-items:center;gap:8px;margin:8px 0 6px}.gcbar label{display:flex;align-items:center;gap:6px;margin:0;white-space:nowrap}.gcbar input{width:70px}
+.gcbody{display:flex;flex:1;min-height:0;background:#0b0f14;border:1px solid #2a3441;border-radius:8px;overflow:hidden}
+#gcNums{margin:0;padding:8px 6px 22px 8px;min-width:44px;text-align:right;color:#6c7b8d;overflow:hidden;font:12px/18px ui-monospace,SFMono-Regular,Consolas,monospace;user-select:none;border-right:1px solid #222c38}
+.gcedit{position:relative;flex:1;min-width:0}
+#gcText{position:absolute;inset:0;width:100%;height:100%;resize:none;border:0;outline:0;background:transparent;color:#d6e4f2;caret-color:#ffb020;font:12px/18px ui-monospace,SFMono-Regular,Consolas,monospace;padding:8px;white-space:pre;overflow:auto;tab-size:2}
+#gcText:read-only{color:#b8c7d8}
+#gcHl{position:absolute;left:0;right:0;height:18px;background:#ffb02030;border-left:3px solid #ffb020;pointer-events:none;display:none}
 </style>
 </head>
 <body>
@@ -92,6 +101,9 @@ footer{color:var(--muted);font-size:11px;line-height:1.5}
   <div><h1>dxf-2-grbl-web</h1><div class="sub" data-i18n="header.sub">Einheiten und Raster in mm</div></div>
   <div class="toolbar" role="toolbar" aria-label="Werkzeugleiste" data-i18n-label="tb.aria">
     <label class="tb" for="file" tabindex="0" role="button" data-tip="DXF öffnen…" data-i18n-tip="tb.openDxf" aria-label="DXF öffnen…"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 18v-5"/><path d="m9.5 15 2.5-2.5 2.5 2.5"/></svg></label><input id="file" type="file" accept=".dxf,.DXF">
+
+    <label class="tb" for="gcodeFile" tabindex="0" role="button" data-tip="G-Code öffnen…" data-i18n-tip="tb.gcOpen" aria-label="G-Code öffnen…"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg></label><input id="gcodeFile" type="file" accept=".nc,.gcode,.ngc,.tap,.gc,.cnc,.txt,.NC,.GCODE,.NGC,.TAP">
+    <button id="gcodeToggle" class="tb" data-tip="G-Code-Fenster ein/aus" data-i18n-tip="tb.gcWin" aria-label="G-Code-Fenster ein/aus" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/></svg></button>
     <label class="tb" for="projectFile" tabindex="0" role="button" data-tip="Projekt öffnen…" data-i18n-tip="tb.openProject" aria-label="Projekt öffnen…"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1"/><path d="M3 10h18.5l-2 8a2 2 0 0 1-2 1.5H5A2 2 0 0 1 3 17.5z"/></svg></label><input id="projectFile" type="file" accept=".json,.dxfcam,application/json">
     <button id="saveProject" class="tb " data-tip="Projekt speichern" data-i18n-tip="tb.saveProject" aria-label="Projekt speichern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3"/><path d="M7 21v-7h10v7"/></svg></button>
     <span class="tbsep"></span>
@@ -138,6 +150,11 @@ footer{color:var(--muted);font-size:11px;line-height:1.5}
   <label class="simrange" for="simSpeed" style="margin:0"><span>Speed</span><input id="simSpeed" type="range" min="0.5" max="50" step="0.5" value="1"><output id="simSpeedOut" for="simSpeed">1.0x</output></label>
   <div class="simrange"><input id="simProg" type="range" min="0" max="1000" step="1" value="0" aria-label="Fortschritt" data-i18n-label="sim.progress"><span id="simTime" class="simtime">00:00 / 00:00</span></div>
   <div id="simInfo" class="siminfo"></div>
+</div>
+<div id="gcodePanel" class="gcpanel" hidden role="dialog" aria-label="G-Code" data-i18n-label="gc.title">
+  <div class="mhead"><b data-i18n="gc.title">G-Code</b><span id="gcStat" class="hint" style="margin:0 0 0 4px;flex:1"></span><button id="gcClose" class="tb" data-tip="Schließen" data-i18n-tip="close" aria-label="Schließen" style="width:30px;height:30px;font-size:20px">×</button></div>
+  <div class="mrow gcbar"><span id="gcMode" class="hint" style="flex:1;margin:0"></span><button id="gcEdit" data-i18n="gc.edit">Als eigenen G-Code bearbeiten</button><label id="gcDiaWrap" hidden><span data-i18n="gc.dia">Fräser Ø (mm)</span><input id="gcDia" type="number" min="0.1" step="0.5" value="3"></label></div>
+  <div class="gcbody"><pre id="gcNums"></pre><div class="gcedit"><div id="gcHl"></div><textarea id="gcText" spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off"></textarea></div></div>
 </div>
 <div id="machinePanel" class="machine" hidden role="dialog" aria-label="Maschine (GRBL)" data-i18n-label="m.title">
   <div class="mhead"><b data-i18n="m.title">Maschine (GRBL)</b><span id="mState" class="mstate">Getrennt</span><button id="mClose" class="tb" data-tip="Schließen" data-i18n-tip="close" aria-label="Schließen" style="width:30px;height:30px;font-size:20px">×</button></div>
@@ -250,6 +267,21 @@ I18N.de={
   "tb.clearSel": "Auswahl löschen",
   "tb.cam": "CAM-Wege ein/ausblenden",
   "tb.export": "G-Code exportieren",
+  "tb.gcOpen": "G-Code öffnen…",
+  "tb.gcWin": "G-Code-Fenster ein/aus",
+  "gc.title": "G-Code",
+  "gc.edit": "Als eigenen G-Code bearbeiten",
+  "gc.dia": "Fräser Ø (mm)",
+  "gc.mode.view": "Nur Ansicht (aus DXF erzeugt)",
+  "gc.mode.edit": "Editierbar – Änderungen erscheinen live in der Grafik",
+  "gc.mode.run": "Gesperrt, solange ein Programm läuft",
+  "gc.stat": "{n} Zeilen · {m} Bewegungen · ca. {t} min",
+  "gc.lines": "{n} Zeilen",
+  "gc.loaded": "G-Code geladen: {name} ({n} Zeilen)",
+  "gc.info": "G-Code",
+  "gc.info.text": "G-Code: {name} · {n} Zeilen · Ausdehnung X {x} / Y {y} / Z {z} mm",
+  "gc.busy": "Während ein Programm läuft, kann kein G-Code geladen werden.",
+  "gc.confirm.start": "G-Code an die Maschine senden?\n\n• Nullpunkt X/Y/Z korrekt gesetzt?\n• Werkstück fest gespannt, Fräser eingespannt?\n• Der G-Code wird unverändert gesendet, es gibt keine automatische Sicherheitsfahrt.\n• Aktuelle Position: {pos}\n\n{n} Zeilen{tc}.",
   "tb.machine": "Maschine (GRBL): Steuerung ein/aus",
   "tb.lang": "Sprache",
   "grid.title": "Raster und Geometrie",
@@ -584,6 +616,21 @@ I18N.en={
   "tb.clearSel": "Clear selection",
   "tb.cam": "Show/hide CAM paths",
   "tb.export": "Export G-code",
+  "tb.gcOpen": "Open G-code…",
+  "tb.gcWin": "G-code window on/off",
+  "gc.title": "G-code",
+  "gc.edit": "Edit as own G-code",
+  "gc.dia": "Tool Ø (mm)",
+  "gc.mode.view": "View only (generated from DXF)",
+  "gc.mode.edit": "Editable – changes show live in the view",
+  "gc.mode.run": "Locked while a job is running",
+  "gc.stat": "{n} lines · {m} moves · approx. {t} min",
+  "gc.lines": "{n} lines",
+  "gc.loaded": "G-code loaded: {name} ({n} lines)",
+  "gc.info": "G-code",
+  "gc.info.text": "G-code: {name} · {n} lines · extent X {x} / Y {y} / Z {z} mm",
+  "gc.busy": "G-code cannot be loaded while a job is running.",
+  "gc.confirm.start": "Send the G-code to the machine?\n\n• Zero point X/Y/Z set correctly?\n• Workpiece clamped firmly, cutter mounted?\n• The G-code is sent unchanged, there is no automatic safe-height move.\n• Current position: {pos}\n\n{n} lines{tc}.",
   "tb.machine": "Machine (GRBL): toggle control panel",
   "tb.lang": "Language",
   "grid.title": "Grid and geometry",
@@ -931,6 +978,8 @@ const modelGroup=new THREE.Group();scene.add(modelGroup);
 let gridGroup=new THREE.Group();scene.add(gridGroup);let axesGroup=new THREE.Group();scene.add(axesGroup);
 let loadedObject=null, sourceName='', modelBounds=null, modelLineCount=0, sourceDxfText='';
 const camGroup=new THREE.Group();scene.add(camGroup); let camPaths=[]; let camGcode='';
+const gcGroup=new THREE.Group();scene.add(gcGroup);
+const gc={on:false,name:'',text:'',dia:3,box:null,timer:null,hl:-1,nl:0,st:null,jr:false,k:''};   // G-Code-Modus: eigener G-Code ohne DXF
 const selectedLines=new Set(); let selectionMode=false;
 const $=s=>document.querySelector(s);
 
@@ -1017,7 +1066,7 @@ function setDefaultsUI(){for(const p of PARAMS)$('#d_'+p.key).value=String(p.key
 function refreshColor(o){if(o.material?.color)o.material.color.set(selectedLines.has(o)?SELECTED:(o.userData.params?ASSIGNED:PLAIN));}
 let camTimer=null,lastCamError=null;
 let tabHandles=[];
-function clearCam(){clearGroup(camGroup);camPaths=[];camGcode='';tabHandles=[];simInvalidate();}
+function clearCam(){clearGroup(camGroup);camPaths=[];camGcode='';gcSetText('');tabHandles=[];simInvalidate();}
 function scheduleCam(){clearTimeout(camTimer);camTimer=setTimeout(runCam,200);}
 function invalidateCam(){scheduleCam();}
 function runCam(){
@@ -1180,7 +1229,7 @@ function addAxisLabel(txt,x,y,z,color){
  const tex=new THREE.CanvasTexture(canvas);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));sprite.position.set(x,y,z);sprite.scale.set( Math.max(8,(modelBounds?.getSize(new THREE.Vector3()).length()||100)*.07),Math.max(4,(modelBounds?.getSize(new THREE.Vector3()).length()||100)*.035),1);axesGroup.add(sprite);
 }
 function fitObject(){
- let box=new THREE.Box3().setFromObject(modelGroup);
+ let box=gc.on&&gc.box?gc.box.clone():new THREE.Box3().setFromObject(modelGroup);
  if(box.isEmpty()){box=new THREE.Box3(new THREE.Vector3(-100,-100,-10),new THREE.Vector3(100,100,10));}
  modelBounds=box.clone(); const center=box.getCenter(new THREE.Vector3()), size=box.getSize(new THREE.Vector3()); const maxDim=Math.max(size.x,size.y,size.z,10);
  controls.target.copy(center);camera.position.set(center.x+maxDim*1.5,center.y-maxDim*1.8,center.z+maxDim*1.5);camera.near=Math.max(.001,maxDim/10000);camera.far=maxDim*100;camera.updateProjectionMatrix();controls.update();
@@ -1195,14 +1244,15 @@ function setView(mode){
  camera.lookAt(target);controls.target.copy(target);controls.update();
 }
 function updateInfo(){
+ if(gc.on){const s=gc.box?gc.box.getSize(new THREE.Vector3()):new THREE.Vector3();info.textContent=tr('gc.info.text',{name:gc.name,n:gc.nl,x:s.x.toFixed(2),y:s.y.toFixed(2),z:s.z.toFixed(2)});return;}
  const box=new THREE.Box3().setFromObject(modelGroup), size=box.getSize(new THREE.Vector3());
  if(!loadedObject){info.textContent=tr('info.open');return;}
  info.textContent=tr('info.text',{name:sourceName,n:modelLineCount,x:size.x.toFixed(2),y:size.y.toFixed(2),z:size.z.toFixed(2)});
 }
 function applyDisplay(){
- gridGroup.visible=$('#showGrid').checked;axesGroup.visible=$('#showAxes').checked;modelGroup.visible=$('#showModel').checked;camGroup.visible=$('#showCam').checked;
+ gridGroup.visible=$('#showGrid').checked;axesGroup.visible=$('#showAxes').checked;modelGroup.visible=$('#showModel').checked&&!gc.on;camGroup.visible=$('#showCam').checked&&!gc.on;gcGroup.visible=gc.on&&$('#showCam').checked;
  modelGroup.traverse(o=>{if(o.userData.isDxfEntity)refreshColor(o);});
- if(loadedObject){modelBounds=new THREE.Box3().setFromObject(modelGroup);rebuildGrid();updateInfo();}
+ if(loadedObject&&!gc.on){modelBounds=new THREE.Box3().setFromObject(modelGroup);rebuildGrid();updateInfo();}
 }
 
 function buildThreeFromDxf(dxf){
@@ -1962,20 +2012,25 @@ function programToGcode(prog){
 }
 function makeGcode(paths,sz){return programToGcode(buildProgram(paths,sz));}
 // Zeitachse für den Simulator: 1.0x = Echtzeit (Vorschub bzw. Eilgang in mm/min)
-const infoText=i=>i&&i.pi?tr('sim.info',{pi:i.pi,n:i.n,names:i.names,side:sideLabel(i.side),k:i.k,kn:i.kn}):'';
-function simTimeline(prog,sz,rapid,dia0){
- let pos={x:0,y:0,z:sz},t=0,cur={dia:dia0,top:0,bottom:-1};const segs=[],pauses=[],lineSeg=[];   // lineSeg[k] = Index des zuletzt abgeschlossenen Segments nach G-Code-Zeile k (wie im Job gezählt)
+const infoText=i=>i&&i.gc?tr('gc.info'):i&&i.pi?tr('sim.info',{pi:i.pi,n:i.n,names:i.names,side:sideLabel(i.side),k:i.k,kn:i.kn}):'';
+function stripC(s){s=String(s).replace(/\(.*?\)/g,'').replace(/;.*$/,'').trim();return s[0]==='%'?'':s;}
+function simTimeline(prog,sz,rapid,dia0,start,info0){
+ let pos=start?{...start}:{x:0,y:0,z:sz},t=0,ln=0,cur=info0||{dia:dia0,top:0,bottom:-1};const segs=[],pauses=[],lineSeg=[];   // lineSeg[k] = Index des zuletzt abgeschlossenen Segments nach G-Code-Zeile k (wie im Job gezählt); seg.ln = G-Code-Zeile (0-basiert) des Segments
  for(const it of prog){
   if(it.info)cur=it.info;
   if(it.pause)pauses.push({t,dia:it.pause.dia});
-  if(it.raw){for(const r of it.raw)if(r.replace(/\(.*?\)/g,'').trim())lineSeg.push(Math.max(0,segs.length-1));}
-  if(!it.mv)continue;
-  lineSeg.push(Math.max(0,segs.length));   // Zeile k erzeugt (falls Länge>0) Segment segs.length
-  const m=it.mv,n={x:m.x??pos.x,y:m.y??pos.y,z:m.z??pos.z},len=Math.hypot(n.x-pos.x,n.y-pos.y,n.z-pos.z);
-  if(len<1e-9){pos=n;lineSeg[lineSeg.length-1]=Math.max(0,segs.length-1);continue;}
-  const fr=m.g===0?rapid:m.f,dur=len/Math.max(fr/60,1e-6);
-  segs.push({t0:t,t1:t+dur,x0:pos.x,y0:pos.y,z0:pos.z,x1:n.x,y1:n.y,z1:n.z,g:m.g,f:fr,info:cur});
-  t+=dur;pos=n;
+  if(it.raw){for(const r of it.raw){if(stripC(r))lineSeg.push(Math.max(0,segs.length-1));ln++;}}
+  const list=it.mvs||(it.mv?[it.mv]:null);
+  if(!list)continue;
+  const k=lineSeg.push(0)-1;
+  for(const m of list){
+   const n={x:m.x??pos.x,y:m.y??pos.y,z:m.z??pos.z},len=Math.hypot(n.x-pos.x,n.y-pos.y,n.z-pos.z);
+   if(len<1e-9){pos=n;continue;}
+   const fr=m.g===0?rapid:m.f,dur=len/Math.max(fr/60,1e-6);
+   segs.push({t0:t,t1:t+dur,x0:pos.x,y0:pos.y,z0:pos.z,x1:n.x,y1:n.y,z1:n.z,g:m.g,f:fr,info:cur,ln});
+   t+=dur;pos=n;
+  }
+  lineSeg[k]=Math.max(0,segs.length-1);ln++;
  }
  return {segs,pauses,total:t,lineSeg};
 }
@@ -2000,7 +2055,7 @@ function generateCam(){
   paths.forEach((p,pi)=>{const lp=p.tabLoop||(p.loops.length===1?p.loops[0]:null);if(!p.tabCount||!lp||!lp.tabCenters)return;
    lp.tabCenters.forEach((c,ci)=>{const m=new THREE.Mesh(hg,new THREE.MeshBasicMaterial({color:'#ffb020'}));m.position.set(c.x,c.y,p.params.stockTop);m.renderOrder=15;
     m.userData={pathIdx:pi,ci,lp,z:p.params.stockTop,entityIndices:p.entityIndices};camGroup.add(m);tabHandles.push(m);});});}
- camGcode=makeGcode(paths,sz);
+ camGcode=makeGcode(paths,sz);gcSetText(camGcode);
  const open=paths.filter(p=>!p.closed).length,passes=paths.reduce((n,p)=>n+p.levels.length,0),tabs=paths.reduce((n,p)=>n+p.tabCount,0);
  setCamStatus(()=>tr('cam.result',{n:paths.length,passes})+(tabs?tr('cam.result.tabs',{n:tabs}):'')+(open?tr('cam.result.open',{n:open}):''));updateInfo();
 }
@@ -2016,15 +2071,15 @@ const G={port:null,writer:null,reader:null,connected:false,ready:false,gotAny:fa
 const sim={state:'stopped',t:0,total:0,speed:1,segs:[],ends:[],pauses:[],pauseIdx:0,last:0,paintT:0,kerf:null,ctx:null,cvs:null,tex:null,sc:1,b:null,lastDia:0,uiT:0,msg:'',dragging:false,done:null,g1Before:[],g1List:[],partial:-1,cur:null,liveIdx:0,livePos:null};
 function simClearKerf(){if(!sim.ctx)return;const c=sim.ctx;c.clearRect(0,0,sim.cvs.width,sim.cvs.height);sim.tex.needsUpdate=true;sim.paintT=0;}
 function simBuild(){
- if(!camPaths.length)throw new Error(tr('sim.err.nopaths'));
+ if(!gc.on&&!camPaths.length)throw new Error(tr('sim.err.nopaths'));
  const sz=safeZ(),rapid=Math.max(1,Number($('#rapidRate').value)||3000);
- const tl=simTimeline(buildProgram(camPaths,sz),sz,rapid,camPaths[0].params.cutterDia);
+ const tl=gc.on?gcTimeline():simTimeline(buildProgram(camPaths,sz),sz,rapid,camPaths[0].params.cutterDia);
  if(!tl.segs.length)throw new Error(tr('sim.err.nomoves'));
  sim.segs=tl.segs;sim.lineSeg=tl.lineSeg;sim.ends=tl.segs.map(x=>x.t1);sim.pauses=tl.pauses;sim.total=tl.total;sim.t=0;sim.pauseIdx=0;sim.msg='';
  let minx=Infinity,miny=Infinity,maxx=-Infinity,maxy=-Infinity,top=-Infinity;
  for(const g of tl.segs){if(g.g!==1)continue;minx=Math.min(minx,g.x0,g.x1);maxx=Math.max(maxx,g.x0,g.x1);miny=Math.min(miny,g.y0,g.y1);maxy=Math.max(maxy,g.y0,g.y1);top=Math.max(top,g.info.top);}
  if(!isFinite(minx)){minx=miny=0;maxx=maxy=10;top=0;}
- const pad=Math.max(...camPaths.map(p=>p.params.cutterDia));minx-=pad;miny-=pad;maxx+=pad;maxy+=pad;
+ const pad=gc.on?gc.dia:Math.max(...camPaths.map(p=>p.params.cutterDia));minx-=pad;miny-=pad;maxx+=pad;maxy+=pad;
  const w=maxx-minx,h=maxy-miny,sc=Math.min(2048/Math.max(w,h),60);
  if(sim.kerf){simGroup.remove(sim.kerf);sim.kerf.geometry.dispose();sim.kerf.material.dispose();sim.tex.dispose();}
  sim.cvs=document.createElement('canvas');sim.cvs.width=Math.max(8,Math.ceil(w*sc));sim.cvs.height=Math.max(8,Math.ceil(h*sc));sim.ctx=sim.cvs.getContext('2d');sim.sc=sc;sim.b={minx,maxy};
@@ -2059,7 +2114,7 @@ function simPaint(tNew){
   simPaintSeg(L(s.x0,s.x1,fa),L(s.y0,s.y1,fa),L(s.x0,s.x1,fb),L(s.y0,s.y1,fb),Math.min(z0,z1),s.info);}
  sim.paintT=tNew;sim.tex.needsUpdate=true;
 }
-function simApply(t){const p=simAt(t);toolRoot.position.set(p.x,p.y,p.z);if(p.s.info.dia!==sim.lastDia)setToolDia(p.s.info.dia);sim.cur=p;simOverlay(p);}
+function simApply(t){const p=simAt(t);toolRoot.position.set(p.x,p.y,p.z);if(p.s.info.dia!==sim.lastDia)setToolDia(p.s.info.dia);sim.cur=p;simOverlay(p);gcHighlight(p.s.ln);}
 function simOverlay(p){
  const g=sim.done;if(!g)return;const pos=g.geometry.attributes.position,arr=pos.array,cs=sim.g1Before[p.i],isG1=p.s.g===1;
  if(sim.partial>=0&&(!isG1||sim.partial!==cs)){const q=sim.g1List[sim.partial];arr[sim.partial*6+3]=q.x1;arr[sim.partial*6+4]=q.y1;arr[sim.partial*6+5]=q.z1;pos.needsUpdate=true;sim.partial=-1;}
@@ -2091,7 +2146,7 @@ function simPause(){if(sim.state!=='playing')return;sim.state='paused';simUpdate
 function simStop(){
  if(sim.state==='stopped')return;
  if(sim.state==='live'&&G.job&&['running','paused','toolchange'].includes(G.job.state))return;
- sim.state='stopped';sim.t=0;sim.pauseIdx=0;sim.msg='';simGroup.visible=false;simClearKerf();sim.cur=null;if(sim.done){sim.done.geometry.setDrawRange(0,0);sim.partial=-1;}setTabHandlesVisible(true);liveShowTool();simUpdateUI(true);
+ sim.state='stopped';sim.t=0;sim.pauseIdx=0;sim.msg='';simGroup.visible=false;simClearKerf();sim.cur=null;if(sim.done){sim.done.geometry.setDrawRange(0,0);sim.partial=-1;}setTabHandlesVisible(true);liveShowTool();gcHighlight(-1);simUpdateUI(true);
 }
 function simInvalidate(){if(sim.state!=='stopped'&&sim.state!=='live')simStop();}
 function simSeek(frac){
@@ -2267,11 +2322,11 @@ function jobStart(){
  if(!G.connected||!G.ready){showError(tr('m.connectfirst'),tr('m.toast'));return;}
  if(jobActive()){return;}
  if(G.state!=='Idle'){showError(tr('m.notready',{state:G.state}),tr('m.toast'));return;}
- try{if(camTimer||!camGcode){clearTimeout(camTimer);camTimer=null;generateCam();}}catch(e){fail(tr('err.gcode'),e);return;}
- const lines=[];for(const raw of camGcode.split('\n')){const text=raw.replace(/\(.*?\)/g,'').trim();if(!text)continue;lines.push({text,tc:/^M0+$/i.test(text),msg:(/\((.*)\)/.exec(raw)||[])[1]});}
+ try{if(!gc.on&&(camTimer||!camGcode)){clearTimeout(camTimer);camTimer=null;generateCam();}}catch(e){fail(tr('err.gcode'),e);return;}
+ const lines=[];(gc.on?gc.text:camGcode).replace(/\r/g,'').split('\n').forEach((raw,ln)=>{const text=stripC(raw);if(!text)return;lines.push({text,ln,tc:/^M0+$/i.test(text),msg:(/\((.*)\)/.exec(raw)||[])[1]});});
  if(!lines.length){showError(tr('m.nogcode'),tr('m.toast'));return;}
  const w=G.wpos,tools=[...new Set(camPaths.map(p=>p.params.cutterDia))],tcs=lines.filter(l=>l.tc).length;
- const ok=confirm(tr('m.confirm.start',{dia:tools[0],sz:safeZ(),pos:`X ${w.x.toFixed(2)}  Y ${w.y.toFixed(2)}  Z ${w.z.toFixed(2)}`,n:lines.length,tc:tcs?tr('m.confirm.tc',{n:tcs}):''}));
+ const ok=confirm(gc.on?tr('gc.confirm.start',{pos:`X ${w.x.toFixed(2)}  Y ${w.y.toFixed(2)}  Z ${w.z.toFixed(2)}`,n:lines.length,tc:tcs?tr('m.confirm.tc',{n:tcs}):''}):tr('m.confirm.start',{dia:tools[0],sz:safeZ(),pos:`X ${w.x.toFixed(2)}  Y ${w.y.toFixed(2)}  Z ${w.z.toFixed(2)}`,n:lines.length,tc:tcs?tr('m.confirm.tc',{n:tcs}):''}));
  if(!ok)return;
  if(!simLiveStart())return;
  G.job={lines,idx:0,acked:0,state:'running',t0:Date.now(),err:''};
@@ -2306,13 +2361,13 @@ function simLiveUpdate(w){
  let lo=Math.max(0,sim.liveIdx-2),hi=Math.min(S.length-1,sim.liveIdx+500);
  const J=G.job,LS=sim.lineSeg;
  if(J&&LS&&LS.length&&J.lines.length===LS.length){const a=Math.max(0,Math.min(J.acked,LS.length)-1);hi=Math.min(S.length-1,LS[a]);lo=Math.max(Math.min(lo,hi),LS[Math.max(0,a-LIVE_BACK)]);if(lo>hi)lo=hi;}
- for(let i=lo;i<=hi;i++){const r=segDist3(w,S[i]);if(r.d<bd-1e-6){bd=r.d;best=i;bp=r;}}
+ for(let i=lo;i<=hi;i++){const r=segDist3(w,S[i]);if(r.d<bd-1e-6||(r.d<bd+1e-6&&Math.abs(i-sim.liveIdx)<Math.abs(best-sim.liveIdx))){bd=Math.min(bd,r.d);best=i;bp=r;}}   // bei Gleichstand (z. B. Endpunkt = Startpunkt) das Segment nehmen, das dem bisherigen am nächsten liegt
  if(bp&&bd<5)sim.liveIdx=best;else bp=segDist3(w,S[sim.liveIdx]);
  const s=S[sim.liveIdx];if(s.info.dia!==sim.lastDia)setToolDia(s.info.dia);
   // Braune Spur: exakt die geplanten Segmente bis zum aktuellen Fortschritt malen (wie im Simulator), keine Sehnen zwischen Positionsabfragen.
  {const L=Math.hypot(s.x1-s.x0,s.y1-s.y0,s.z1-s.z0),fr=L>1e-9?Math.min(1,Math.hypot(bp.x-s.x0,bp.y-s.y0,bp.z-s.z0)/L):1;simPaint(s.t0+(s.t1-s.t0)*fr);}
  sim.livePos={x:w.x,y:w.y,z:w.z};
- simOverlay({i:sim.liveIdx,s,x:bp.x,y:bp.y,z:bp.z});
+ simOverlay({i:sim.liveIdx,s,x:bp.x,y:bp.y,z:bp.z});gcHighlight(s.ln);
 }
 function liveShowTool(){
  if(sim.state!=='stopped'||!G.connected||!G.wpos)return;
@@ -2349,7 +2404,7 @@ function mUpdateUI(){
  $('#mJobInfo').textContent=t;
  $('#mOvLbl').textContent=tr('m.ov.lbl',{v:G.ov?tr('m.ov.vals',{f:G.ov[0],r:G.ov[1],s:G.ov[2]}):'–'});
  $('#mOvMinus').disabled=$('#mOvReset').disabled=$('#mOvPlus').disabled=$('#mOvMinus1').disabled=$('#mOvPlus1').disabled=!(ready&&G.ver>=1.1);
- simUpdateUI(false);
+ gcUpdateRO();simUpdateUI(false);
 }
 const dialTicks=$('#mDialTicks');for(let i=0;i<24;i++){const a=i*15*Math.PI/180,r1=i%6===0?44:47,r2=50;const l=document.createElementNS('http://www.w3.org/2000/svg','line');l.setAttribute('x1',Math.sin(a)*r1);l.setAttribute('y1',-Math.cos(a)*r1);l.setAttribute('x2',Math.sin(a)*r2);l.setAttribute('y2',-Math.cos(a)*r2);dialTicks.appendChild(l);}
 let dialAng=0,dialAcc=0,dialDrag=null;
@@ -2413,7 +2468,7 @@ async function openProject(file){
  const project=JSON.parse(await file.text());if(project.format!=='DXF-CAM-project'||!project.sourceDxfText)throw new Error(tr('proj.invalid'));
  if(project.language&&I18N[project.language])setLanguage(project.language);
  const parser=new DxfParser(),dxf=parser.parseSync(project.sourceDxfText);const obj=buildThreeFromDxf(dxf);
- sourceName=project.sourceName||'project.dxf';sourceDxfText=project.sourceDxfText;convertDXF(obj);applyConfig(project.config);fitObject();
+ gcLeave();sourceName=project.sourceName||'project.dxf';sourceDxfText=project.sourceDxfText;convertDXF(obj);applyConfig(project.config);fitObject();
  const cfg=project.config||{};
  if(project.defaults)Object.assign(defaults,project.defaults);
  else if(project.version===1){const m={side:cfg.camSide,cutterDia:cfg.cutterDia,finalDepth:cfg.finalDepth,stepDepth:cfg.stepDepth,feedRate:cfg.feedRate,plungeRate:cfg.plungeRate};for(const [k,v] of Object.entries(m)){if(v==null)continue;defaults[k]=k==='side'?v:Number(v);}}
@@ -2428,7 +2483,7 @@ async function openProject(file){
  runCam();
  setStatus(()=>tr('status.projopen',{name:sourceName}));
 }
-$('#exportGcode').addEventListener('click',()=>{try{if(camTimer||!camGcode){clearTimeout(camTimer);camTimer=null;generateCam();}downloadText((sourceName.replace(/\.dxf$/i,'')||'job')+'.nc',camGcode);}catch(e){fail(tr('err.gcode'),e);}});
+$('#exportGcode').addEventListener('click',()=>{try{if(gc.on){downloadText(gc.name||'job.nc',gc.text);return;}if(camTimer||!camGcode){clearTimeout(camTimer);camTimer=null;generateCam();}downloadText((sourceName.replace(/\.dxf$/i,'')||'job')+'.nc',camGcode);}catch(e){fail(tr('err.gcode'),e);}});
 $('#saveProject').addEventListener('click',()=>{if(!sourceDxfText){showError(tr('err.loadfirst'),tr('tb.saveProject'));return;}saveProject();});
 $('#projectFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{await openProject(f);}catch(err){fail(tr('proj.error'),err);}finally{e.target.value='';}});
 $('#file').addEventListener('change',async e=>{
@@ -2439,11 +2494,11 @@ $('#file').addEventListener('change',async e=>{
    const parser=new DxfParser();
    const dxf=parser.parseSync(text);
    const obj=buildThreeFromDxf(dxf);
-   sourceName=file.name;convertDXF(obj);fitObject();applyDisplay();scheduleCam();
+   gcLeave();sourceName=file.name;convertDXF(obj);fitObject();applyDisplay();scheduleCam();
    {const fname=file.name;setStatus(()=>tr('status.loaded',{name:fname,n:modelLineCount})+(lastDupCount?tr('status.dups',{n:lastDupCount}):'')+(lastJoin&&lastJoin.groups.length?tr('status.joined',{p:lastJoin.pieces,g:lastJoin.groups.length}):''));}
  }catch(err){console.error(err);{const em=err?.message||String(err);setStatus(()=>tr('status.readerr',{msg:em}));showError(em,tr('status.readerr.title'));}}finally{e.target.value='';}
 });
-$('#fit').addEventListener('click',()=>{if(loadedObject)fitObject();else setView('3d');});
+$('#fit').addEventListener('click',()=>{if(loadedObject||gc.on)fitObject();else setView('3d');});
 $('#reset').addEventListener('click',()=>setView('3d'));
 $('#viewmode').addEventListener('change',e=>setView(e.target.value));
 ['showGrid','showAxes','showModel','showCam'].forEach(id=>$('#'+id).addEventListener('change',applyDisplay));
@@ -2452,12 +2507,128 @@ function resize(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;
 new ResizeObserver(resize).observe(view);resize();rebuildGrid();setView('3d');
 renderer.setAnimationLoop(now=>{controls.update();simTick(now);renderer.render(scene,camera);});
 
+// ===== G-Code laden, anzeigen, editieren =====
+function gcArc(p0,p1,v,cw,plane,k,arcAbs,f){
+ const [A,B,H]=plane===17?['x','y','z']:plane===18?['z','x','y']:['y','z','x'],off=plane===17?['I','J']:plane===18?['K','I']:['J','K'];   // (A,B) rechtshändig: G3 = gegen den Uhrzeigersinn
+ const a0=p0[A],b0=p0[B],a1=p1[A],b1=p1[B];let ca,cb;
+ if(v.R!=null){const r=Math.abs(v.R*k),dx=a1-a0,dy=b1-b0,L=Math.hypot(dx,dy)||1e-12,h=Math.sqrt(Math.max(0,r*r-L*L/4)),sg=(!cw)===(v.R>0)?1:-1;ca=(a0+a1)/2-sg*h*dy/L;cb=(b0+b1)/2+sg*h*dx/L;}
+ else{const oa=(v[off[0]]||0)*k,ob=(v[off[1]]||0)*k;ca=arcAbs?oa:a0+oa;cb=arcAbs?ob:b0+ob;}
+ const r=Math.hypot(a0-ca,b0-cb),th0=Math.atan2(b0-cb,a0-ca),th1=Math.atan2(b1-cb,a1-ca);let d=th1-th0;
+ if(cw){while(d>=-1e-9)d-=2*Math.PI;}else{while(d<=1e-9)d+=2*Math.PI;}
+ const tol=.005,step=r>tol?2*Math.acos(Math.max(-1,1-tol/r)):Math.PI/2,n=Math.min(2000,Math.max(2,Math.ceil(Math.abs(d)/Math.max(step,1e-3)))),out=[];
+ for(let i=1;i<=n;i++){const q=i/n,th=th0+d*q,o={g:1,f};o[A]=i===n?a1:ca+r*Math.cos(th);o[B]=i===n?b1:cb+r*Math.sin(th);o[H]=p0[H]+(p1[H]-p0[H])*q;out.push(o);}
+ return out;
+}
+// Jede Quellzeile ergibt genau ein Programm-Element (so bleibt die Zeilenzuordnung exakt). G2/G3 werden in Linienstücke zerlegt.
+function gcParse(text){
+ const prog=[];let pos={x:0,y:0,z:0},abs=true,arcAbs=false,k=1,plane=17,mo=null,f=0;
+ for(const line of String(text).replace(/\r/g,'').split('\n')){
+  const s=stripC(line).toUpperCase();
+  if(!s){prog.push({raw:[line]});continue;}
+  const v={};let nomove=false;
+  for(const m of s.matchAll(/([A-Z])\s*([+-]?(?:\d+\.?\d*|\.\d+))/g)){
+   const c=m[1],n=Number(m[2]);
+   if(c==='G'){
+    if(n===90)abs=true;else if(n===91)abs=false;else if(n===90.1)arcAbs=true;else if(n===91.1)arcAbs=false;
+    else if(n===20)k=25.4;else if(n===21)k=1;
+    else if(n===17||n===18||n===19)plane=n;
+    else if(n>=0&&n<=3&&Number.isInteger(n))mo=n;
+    else if(n===80)mo=null;
+    else if([4,10,28,30,92].includes(n))nomove=true;
+   }else if(c==='F')f=n*k;else v[c]=n;
+  }
+  const hasAx='XYZ'.split('').some(a=>v[a]!=null),arc=mo>=2;
+  if(nomove||mo==null||(!hasAx&&!(arc&&['I','J','K','R'].some(a=>v[a]!=null)))){prog.push({raw:[line]});continue;}
+  const t={...pos};for(const a of 'XYZ'){if(v[a]==null)continue;const key=a.toLowerCase(),val=v[a]*k;t[key]=abs?val:pos[key]+val;}
+  const ff=f>0?f:1000;
+  prog.push(arc?{mvs:gcArc(pos,t,v,mo===2,plane,k,arcAbs,ff)}:{mv:{g:mo===0?0:1,x:t.x,y:t.y,z:t.z,f:ff}});
+  pos=t;
+ }
+ return {prog};
+}
+function gcTimeline(){
+ const rapid=Math.max(1,Number($('#rapidRate').value)||3000),gi={gc:1,dia:gc.dia,top:0,bottom:-1};
+ const tl=simTimeline(gcParse(gc.text).prog,safeZ(),rapid,gc.dia,{x:0,y:0,z:0},gi);   // Werkstückoberseite = Z0; Abtrag wird nur unterhalb davon gemalt
+ let mz=0;for(const s of tl.segs)if(s.g===1)mz=Math.min(mz,s.z0,s.z1);gi.bottom=mz<0?mz:-1;
+ return tl;
+}
+function gcRebuild(fit){
+ clearTimeout(gc.timer);gc.timer=null;if(!gc.on)return;
+ simInvalidate();
+ let tl;try{tl=gcTimeline();}catch(e){fail(tr('err.gcode'),e);return;}
+ clearGroup(gcGroup);
+ const cut=[],rap=[],box=new THREE.Box3(),vv=new THREE.Vector3();
+ for(const s of tl.segs){(s.g===1?cut:rap).push(s.x0,s.y0,s.z0,s.x1,s.y1,s.z1);box.expandByPoint(vv.set(s.x0,s.y0,s.z0));box.expandByPoint(vv.set(s.x1,s.y1,s.z1));}
+ const mk=(a,m,dash)=>{if(!a.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));const o=new THREE.LineSegments(g,m);if(dash)o.computeLineDistances();gcGroup.add(o);};
+ mk(rap,new THREE.LineDashedMaterial({color:'#9aa4b2',dashSize:3,gapSize:2,transparent:true,opacity:.9}),true);
+ mk(cut,mat('#28a9ff'));
+ gc.box=box.isEmpty()?null:box;modelBounds=gc.box;gc.st={n:gc.nl,m:tl.segs.length,t:simFmt(tl.total)};
+ if(fit)fitObject();else{rebuildGrid();updateInfo();}
+ applyDisplay();gcUiMode();
+}
+function gcLoad(text,name){
+ gc.on=true;gc.name=name||'job.nc';gc.text=String(text).replace(/\r/g,'');gc.dia=Math.max(.1,Number($('#gcDia').value)||3);
+ const t=$('#gcText');t.value=gc.text;t.scrollTop=0;gc.nl=-1;gcNumsUpdate();gcHighlight(-1,true);
+ gcRebuild(true);setStatus(()=>tr('gc.loaded',{name:gc.name,n:gc.nl}));
+}
+function gcLeave(){
+ if(!gc.on)return;clearTimeout(gc.timer);gc.on=false;gc.box=null;gc.st=null;clearGroup(gcGroup);simInvalidate();applyDisplay();gcSetText(camGcode);gcUiMode();
+}
+function gcSetText(txt){   // DXF-Modus: erzeugten G-Code (schreibgeschützt) anzeigen
+ if(gc.on)return;const t=$('#gcText');if(t.value!==txt)t.value=txt;gcNumsUpdate();gcUiMode();gcHighlight(gc.hl,true);
+}
+function gcNumsUpdate(){
+ const n=$('#gcText').value.split('\n').length;if(n===gc.nl)return;gc.nl=n;
+ $('#gcNums').textContent=Array.from({length:n},(_,i)=>i+1).join('\n');
+ if(gc.on&&gc.st)gc.st.n=n;
+}
+function gcUiMode(){
+ const jr=jobActive();gc.jr=jr;
+ $('#gcEdit').hidden=gc.on;$('#gcDiaWrap').hidden=!gc.on;$('#gcText').readOnly=!gc.on||jr;
+ $('#gcMode').textContent=!gc.on?tr('gc.mode.view'):jr?tr('gc.mode.run'):tr('gc.mode.edit');
+ $('#gcStat').textContent=gc.on&&gc.st?tr('gc.stat',{n:gc.nl,m:gc.st.m,t:gc.st.t}):tr('gc.lines',{n:gc.nl||0});
+}
+function gcUpdateRO(){const jr=jobActive();if(jr!==gc.jr)gcUiMode();}
+// aktuelle Zeile markieren und mitscrollen (ln = 0-basiert, -1 = keine)
+function gcHighlight(ln,force,noScroll){
+ const h=$('#gcHl'),t=$('#gcText');gc.hl=ln;
+ if($('#gcodePanel').hidden||ln==null||ln<0){h.style.display='none';gc.k='';return;}
+ const key=ln+'|'+t.scrollTop;if(!force&&key===gc.k)return;
+ const y=8+ln*18;
+ if(!noScroll&&(y<t.scrollTop||y+18>t.scrollTop+t.clientHeight-16))t.scrollTop=Math.max(0,y-t.clientHeight/2);
+ gc.k=ln+'|'+t.scrollTop;h.style.display='block';h.style.top=(y-t.scrollTop)+'px';
+}
+function fitGcPanel(){
+ const p=$('#gcodePanel');if(!p||p.hidden)return;const v=$('#view').getBoundingClientRect(),sb=$('#simBar').getBoundingClientRect();let bottom=10;
+ if(sb.width&&sb.height&&sb.left-v.left<10+p.offsetWidth+12)bottom=Math.max(10,Math.round(v.bottom-sb.top+10));
+ p.style.setProperty('--gbot',bottom+'px');
+}
+{const ro=new ResizeObserver(fitGcPanel);ro.observe($('#view'));ro.observe($('#simBar'));ro.observe($('#gcodePanel'));}
+function gcPanel(show){
+ const p=$('#gcodePanel');p.hidden=show==null?!p.hidden:!show;$('#gcodeToggle').setAttribute('aria-pressed',String(!p.hidden));
+ fitGcPanel();gcNumsUpdate();gcUiMode();if(!p.hidden)gcHighlight(sim.cur&&sim.state!=='stopped'?sim.cur.s.ln:-1,true);else gcHighlight(-1);
+}
+$('#gcodeToggle').addEventListener('click',()=>gcPanel());
+$('#gcClose').addEventListener('click',()=>gcPanel(false));
+$('#gcEdit').addEventListener('click',()=>{if(jobActive())return;gcLoad(camGcode,(sourceName.replace(/\.dxf$/i,'')||'job')+'.nc');});
+$('#gcDia').addEventListener('change',()=>{gc.dia=Math.max(.1,Number($('#gcDia').value)||3);if(gc.on)gcRebuild(false);});
+$('#gcDia').addEventListener('keydown',e=>e.stopPropagation());
+{const t=$('#gcText');
+ t.addEventListener('keydown',e=>e.stopPropagation());
+ t.addEventListener('input',()=>{if(!gc.on)return;gc.text=t.value.replace(/\r/g,'');gcNumsUpdate();gcHighlight(-1);clearTimeout(gc.timer);gc.timer=setTimeout(()=>gcRebuild(false),250);});
+ t.addEventListener('scroll',()=>{$('#gcNums').scrollTop=t.scrollTop;gcHighlight(gc.hl,true,true);});}
+$('#gcodeFile').addEventListener('change',async e=>{
+ const f=e.target.files?.[0];if(!f)return;
+ try{if(jobActive()){showError(tr('gc.busy'),tr('tb.gcOpen'));return;}gcLoad(await f.text(),f.name);}
+ catch(err){fail(tr('err.gcode'),err);}finally{e.target.value='';}
+});
+
 // ===== Sprachumschaltung =====
 function onLanguageChanged(){
  applyI18n();refreshBound();
  $('#lang').value=LANG;
  document.querySelectorAll('#mSteps button').forEach(b=>{b.textContent=Number(b.dataset.step).toLocaleString(LANG);});
- updateInfo();renderElementList();updateSelectionStatus();setSelectionMode(selectionMode);mUpdateUI();simUpdateUI(true);
+ gcUiMode();updateInfo();renderElementList();updateSelectionStatus();setSelectionMode(selectionMode);mUpdateUI();simUpdateUI(true);
 }
 function setLanguage(code,persist=true){
  if(!I18N[code])return;LANG=code;
