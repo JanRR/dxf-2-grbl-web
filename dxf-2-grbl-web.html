@@ -1195,7 +1195,7 @@ function rebuildGrid(){
  const MARGIN=10; // mm: Raster ist mindestens 1 cm groesser als das Bauteil
  let step=Math.max(.001,Number($('#gridStep').value)||10);
  let x0,x1,y0,y1;
- const hasModel=!!(loadedObject&&modelBounds&&!modelBounds.isEmpty());
+ const hasModel=!!((loadedObject||gc.on)&&modelBounds&&!modelBounds.isEmpty());   // auch im G-Code-Modus: Raster wie bei DXF ans Bauteil anpassen
  if(hasModel){
   // Bauteil-Box + Rand, Nullpunkt bleibt im Raster (Achsen), Linien auf Vielfachen von step
   const b=modelBounds;
@@ -2572,7 +2572,7 @@ function gcLoad(text,name){
  gcRebuild(true);setStatus(()=>tr('gc.loaded',{name:gc.name,n:gc.nl}));
 }
 function gcLeave(){
- if(!gc.on)return;clearTimeout(gc.timer);gc.on=false;gc.box=null;gc.st=null;clearGroup(gcGroup);simInvalidate();applyDisplay();gcSetText(camGcode);gcUiMode();
+ if(!gc.on)return;clearTimeout(gc.timer);gc.on=false;gc.box=null;gc.st=null;clearGroup(gcGroup);simInvalidate();if(!loadedObject){modelBounds=null;rebuildGrid();gridGroup.visible=$('#showGrid').checked;}applyDisplay();gcSetText(camGcode);gcUiMode();
 }
 function gcSetText(txt){   // DXF-Modus: erzeugten G-Code (schreibgeschützt) anzeigen
  if(gc.on)return;const t=$('#gcText');if(t.value!==txt)t.value=txt;gcNumsUpdate();gcUiMode();gcHighlight(gc.hl,true);
